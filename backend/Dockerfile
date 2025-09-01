@@ -7,10 +7,17 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
 
 # Copy dependency files
 COPY pyproject.toml ./
-COPY uv.lock* ./
 
 # Install dependencies
-RUN uv sync --frozen
+# First try to use lockfile if it exists, otherwise create one
+COPY uv.lock* ./
+RUN if [ -f "uv.lock" ]; then \
+        echo "Using existing uv.lock file" && \
+        uv sync --frozen; \
+    else \
+        echo "No uv.lock found, creating dependencies" && \
+        uv sync; \
+    fi
 
 # Copy application code
 COPY . .
@@ -18,5 +25,5 @@ COPY . .
 # Expose port
 EXPOSE 8000
 
-# Run the application using python -m
-CMD ["bash", "-c", "source .venv/bin/activate && python -m uvicorn main:app --host 0.0.0.0 --port 8000"]
+# Run the application
+CMD [".venv/bin/python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
